@@ -69,7 +69,7 @@ button,input{font:inherit}
   font-family:var(--num);font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);
 }
 .card-title::before{content:"";width:18px;height:3px;border-radius:2px;background:var(--accent2)}
-.card-title .title-tools{margin-left:auto;display:flex;align-items:center;gap:10px;text-transform:none;letter-spacing:.04em}
+.card-title .title-tools{margin-left:auto;display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:.04em;flex-wrap:wrap}
 .card-title .hint{font-size:11px;font-weight:500;color:var(--muted)}
 .card-title .mini{padding:5px 10px;font-size:11px;border-radius:8px}
 .tile{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
@@ -116,7 +116,7 @@ body.sec-dragging,body.sec-dragging *{cursor:nwse-resize!important;user-select:n
   overflow:hidden;
 }
 .cam-cell{
-  position:absolute;left:0;top:0;width:200px;height:150px;   /* set from JS */
+  position:absolute;left:0;top:0;width:200px;height:150px;
   transition:left .18s ease,top .18s ease,width .18s ease,height .18s ease;
 }
 .cam-cell.open{z-index:200!important}
@@ -124,7 +124,7 @@ body.sec-dragging,body.sec-dragging *{cursor:nwse-resize!important;user-select:n
 body.cam-resizing .cam-cell{transition:none}
 .camera-card{
   width:100%;height:100%;background:var(--panel2);border-radius:14px;border:1px solid var(--line);
-  display:flex;flex-direction:column;overflow:hidden;transition:border-color .2s;position:relative;cursor:zoom-in;
+  display:flex;flex-direction:column;overflow:hidden;transition:border-color .2s,opacity .2s;position:relative;cursor:zoom-in;
 }
 .camera-card.expanded{
   position:fixed;inset:7vh 7vw;width:auto;height:auto;z-index:200;cursor:zoom-out;border-color:var(--accent);
@@ -136,10 +136,31 @@ body.cam-resizing .cam-cell{transition:none}
 .cam-backdrop.show{display:block}
 .camera-card:hover{border-color:var(--accent)}
 .camera-card .cap{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
   font-family:var(--num);font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--accent);
-  padding:8px 12px;flex:none;border-bottom:1px solid var(--line);cursor:grab;touch-action:none;user-select:none;
+  padding:6px 10px;flex:none;border-bottom:1px solid var(--line);cursor:grab;touch-action:none;user-select:none;
 }
-.camera-card img{width:100%;flex:1;min-height:0;object-fit:cover}
+.cam-toggle{
+  border:1px solid rgba(74,222,128,.45);background:rgba(74,222,128,.14);color:var(--green);
+  border-radius:6px;padding:2px 8px;font-family:var(--num);font-size:10px;font-weight:700;
+  letter-spacing:.08em;cursor:pointer;transition:.15s;flex:none;
+}
+.cam-toggle:hover{filter:brightness(1.15)}
+.cam-toggle.is-off{
+  border-color:rgba(248,113,113,.45);background:rgba(248,113,113,.14);color:var(--red);
+}
+.cam-stage{
+  position:relative;flex:1;min-height:0;width:100%;background:#121116;
+  display:flex;align-items:center;justify-content:center;overflow:hidden;
+}
+.camera-card img{width:100%;height:100%;object-fit:cover;display:block}
+.cam-off-msg{
+  display:none;font-family:var(--num);font-size:12px;letter-spacing:.08em;color:var(--muted);
+  text-align:center;padding:8px;
+}
+.camera-card.cam-disabled img{display:none}
+.camera-card.cam-disabled .cam-off-msg{display:block}
+.camera-card.cam-disabled{opacity:.78;border-style:dashed}
 
 /* per-camera resize grip */
 .cam-grip{
@@ -179,7 +200,6 @@ body.cam-moving,body.cam-moving *{cursor:grabbing!important}
   cursor:pointer;font-size:14px;font-weight:600;transition:.2s;
 }
 .ctl:hover{filter:brightness(1.12);transform:translateY(-2px)}
-.ctl-wrap{display:flex;align-items:center;gap:10px}
 .kill-btn{
   width:100%;background:var(--red);border:none;padding:16px 20px;color:#1a0507;font-size:20px;font-weight:800;letter-spacing:.12em;
   border-radius:12px;cursor:pointer;transition:.2s;box-shadow:0 6px 24px rgba(248,113,113,.28);
@@ -262,7 +282,9 @@ dialog .kill-btn{width:auto;font-size:15px;letter-spacing:.04em}
 
 <!-- ===== top bar: logo, navigation, connection ===== -->
 <header class="top">
-
+  <a class="logo-link" href="#/" title="Back to main dashboard">
+    <img src="logo.jpeg" alt="Home" onerror="this.style.visibility='hidden'" />
+  </a>
   <nav class="nav">
     <a class="nav-item" id="nav-home"     href="#/">Dashboard</a>
     <a class="nav-item" id="nav-cameras"  href="#/cameras">Camera Feeds</a>
@@ -289,6 +311,8 @@ dialog .kill-btn{width:auto;font-size:15px;letter-spacing:.04em}
     <h2 class="card-title">
       Camera Feeds
       <span class="title-tools">
+        <button class="chipbtn mini" id="camAllOn" title="Turn all cameras ON">All ON</button>
+        <button class="chipbtn mini" id="camAllOff" title="Turn all cameras OFF">All OFF</button>
         <button class="chipbtn mini" id="camReset" title="Restore the default camera layout">Reset layout</button>
       </span>
     </h2>
@@ -366,7 +390,7 @@ dialog .kill-btn{width:auto;font-size:15px;letter-spacing:.04em}
   <section class="card span8" id="panorama">
     <h2 class="card-title">Panorama</h2>
     <div class="pano-frame">
-      <img id="panoImg" alt="Panorama" style="display:none">
+      <img id="panoImg" src="panorama_placeholder.jpg" alt="Panorama">
       <div class="pano-tag">Panorama View</div>
     </div>
     <div class="pano-title">Details</div>
@@ -429,8 +453,12 @@ dialog .kill-btn{width:auto;font-size:15px;letter-spacing:.04em}
 <script>
 /* ---------------- CONFIG ---------------- */
 const CAMERAS=[
-  ["webcam1","USB Webcam 1"],["realsense","Intel RealSense D435i"],
-  ["ipcam1","IPcam1"],["ipcam2","IPcam2"],["ipcam3","IPcam3"],["ipcam4","IPcam4"]
+  ["zed","Zed2i"],
+  ["realsense","Realsense"],
+  ["webcam1","Webcam1"],
+  ["ipcam1","IPcam1"],
+  ["ipcam2","IPcam2"],
+  ["ipcam3","IPcam3"]
 ];
 const WHEELS=[["fl","Front Left"],["fr","Front Right"],["rl","Rear Left"],["rr","Rear Right"]];
 const order=["fl","fr","rl","rr"];
@@ -454,13 +482,21 @@ function log(msg,cls=""){
   while(el.children.length>200) el.removeChild(el.firstChild);
 }
 
-/* ---------------- CAMERAS ----------------
-   Tiled layout that ALWAYS fills the camera area:
-     tiles = { rows:[ { h:<row height fraction>, items:[ {id, w:<width fraction>} ] } ] }
-   Row heights add up to 1, and item widths in a row add up to 1.
-   Resizing a camera moves the boundary between it and its neighbour, so the
-   neighbouring cameras shrink/grow automatically. Nothing overlaps or scrolls. */
-const camsEl=$("cams"), camImgs={}, camCells={}, camRect={};
+/* ---------------- CAMERA ON/OFF STATE ---------------- */
+const camEnabled={};
+CAMERAS.forEach(([id])=>{ camEnabled[id]=true; });
+try{
+  const savedEn=JSON.parse(localStorage.getItem("camEnabled1")||"null");
+  if(savedEn&&typeof savedEn==="object"){
+    CAMERAS.forEach(([id])=>{
+      if(typeof savedEn[id]==="boolean") camEnabled[id]=savedEn[id];
+    });
+  }
+}catch(e){}
+const saveEnabled=()=>{ try{ localStorage.setItem("camEnabled1",JSON.stringify(camEnabled)); }catch(_){} };
+
+/* ---------------- CAMERAS ---------------- */
+const camsEl=$("cams"), camImgs={}, camCells={}, camRect={}, camCards={}, camToggles={};
 const camBackdrop=$("camBackdrop"); let openCam=null;
 function closeCam(){
   if(openCam){
@@ -531,11 +567,10 @@ function locate(id){
   }
   return null;
 }
-/* snapshot of the fractions a resize starts from */
 function snap(id){
   const {ri,ci}=locate(id), row=tiles.rows[ri], n=row.items.length, nR=tiles.rows.length;
-  const dci=n>1?(ci+1<n?ci+1:ci-1):-1;     // neighbour that gives/takes width
-  const dri=nR>1?(ri+1<nR?ri+1:ri-1):-1;   // neighbouring row that gives/takes height
+  const dci=n>1?(ci+1<n?ci+1:ci-1):-1;
+  const dri=nR>1?(ri+1<nR?ri+1:ri-1):-1;
   return {
     ri,ci,dci,dri,
     w:row.items[ci].w, dw:dci>-1?row.items[dci].w:0,
@@ -562,16 +597,73 @@ function resizeBy(s,dx,dy){
 function swapCams(a,b){
   const A=locate(a), B=locate(b);
   const ia=tiles.rows[A.ri].items[A.ci], ib=tiles.rows[B.ri].items[B.ci];
-  const t=ia.id; ia.id=ib.id; ib.id=t;      // slots keep their sizes, cameras trade places
+  const t=ia.id; ia.id=ib.id; ib.id=t;
+}
+
+async function setCameraPower(id, on, {quiet=false, syncBackend=true}={}){
+  const enabled=Boolean(on);
+  camEnabled[id]=enabled;
+  saveEnabled();
+  const card=camCards[id], btn=camToggles[id], img=camImgs[id];
+  if(!card||!btn||!img) return;
+
+  if(enabled){
+    card.classList.remove("cam-disabled");
+    btn.textContent="ON";
+    btn.classList.remove("is-off");
+    btn.title=`Turn ${id} OFF`;
+  }else{
+    if(openCam===card) closeCam();
+    card.classList.add("cam-disabled");
+    btn.textContent="OFF";
+    btn.classList.add("is-off");
+    btn.title=`Turn ${id} ON`;
+    img.removeAttribute("src");
+  }
+
+  if(syncBackend && !demo){
+    try{
+      const r=await fetch(`${api()}/camera/${id}/enabled`,{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({enabled})
+      });
+      if(!r.ok) throw new Error(`HTTP ${r.status}`);
+    }catch(err){
+      if(!quiet) log(`Failed to sync ${id} ${enabled?"ON":"OFF"} with backend (${err.message})`,"bad");
+    }
+  }
+
+  if(enabled){
+    img.src=`${api()}/camera/${id}?t=${Date.now()}`;
+    if(!quiet) log(`Camera ${id} turned ON`,"good");
+  }else{
+    if(!quiet) log(`Camera ${id} turned OFF`);
+  }
 }
 
 CAMERAS.forEach(([id,name])=>{
   const d=document.createElement("div");
   d.className="camera-card";
-  d.innerHTML=`<div class="cap">${name}</div><img alt="${name}">`;
-  const img=d.querySelector("img"), cap=d.querySelector(".cap");
-  img.onerror=()=>{ img.style.visibility="hidden"; };
-  img.onload =()=>{ img.style.visibility="visible"; };
+  d.innerHTML=`
+    <div class="cap">
+      <span>${name}</span>
+      <button type="button" class="cam-toggle" data-cam="${id}">ON</button>
+    </div>
+    <div class="cam-stage">
+      <img alt="${name}">
+      <div class="cam-off-msg">CAMERA OFF</div>
+    </div>
+  `;
+  const img=d.querySelector("img"), cap=d.querySelector(".cap"), toggleBtn=d.querySelector(".cam-toggle");
+  img.onerror=()=>{ if(camEnabled[id]) img.style.visibility="hidden"; };
+  img.onload =()=>{ if(camEnabled[id]) img.style.visibility="visible"; };
+
+  toggleBtn.addEventListener("pointerdown",e=>{ e.stopPropagation(); });
+  toggleBtn.addEventListener("click",e=>{
+    e.stopPropagation();
+    setCameraPower(id, !camEnabled[id]);
+  });
 
   const cell=document.createElement("div");
   cell.className="cam-cell"; cell.appendChild(d);
@@ -581,6 +673,7 @@ CAMERAS.forEach(([id,name])=>{
   d.tabIndex=0;
   d.onclick=()=>{
     if(suppressClick){ suppressClick=false; return; }
+    if(!camEnabled[id]) return;
     if(openCam===d){ closeCam(); return; }
     closeCam();
     d.classList.add("expanded"); cell.classList.add("open"); openCam=d; camBackdrop.classList.add("show");
@@ -594,9 +687,9 @@ CAMERAS.forEach(([id,name])=>{
   grip.innerHTML=`<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M12 5L5 12M12 9L9 12"/></svg>`;
   cell.appendChild(grip);
 
-  camsEl.appendChild(cell); camImgs[id]=img; camCells[id]=cell;
+  camsEl.appendChild(cell);
+  camImgs[id]=img; camCells[id]=cell; camCards[id]=d; camToggles[id]=toggleBtn;
 
-  /* ----- resize: drag the corner grip, neighbours adjust ----- */
   let rs=null;
   grip.addEventListener("pointerdown",e=>{
     e.preventDefault(); e.stopPropagation();
@@ -619,11 +712,8 @@ CAMERAS.forEach(([id,name])=>{
   };
   grip.addEventListener("pointerup",endRs);
   grip.addEventListener("pointercancel",endRs);
-
-  // double-click grip: restore the default layout
   grip.addEventListener("dblclick",resetCams);
 
-  // keyboard: arrow keys resize (Shift = bigger steps)
   grip.addEventListener("keydown",e=>{
     const step=e.shiftKey?60:20; let dx=0,dy=0;
     if(e.key==="ArrowRight") dx=step; else if(e.key==="ArrowLeft") dx=-step;
@@ -632,10 +722,10 @@ CAMERAS.forEach(([id,name])=>{
     resizeBy(snap(id),dx,dy); saveTiles();
   });
 
-  /* ----- swap: drag the title bar onto another camera ----- */
   let mv=null, target=null;
   const clearDrop=()=>{ if(target){ camCells[target].classList.remove("drop"); target=null; } };
   cap.addEventListener("pointerdown",e=>{
+    if(e.target.closest(".cam-toggle")) return;
     if(d.classList.contains("expanded")) return;
     cap.setPointerCapture(e.pointerId);
     mv={px:e.clientX,py:e.clientY,r:{...camRect[id]},moved:false};
@@ -651,7 +741,6 @@ CAMERAS.forEach(([id,name])=>{
       y:Math.min(H-mv.r.h,Math.max(0,mv.r.y+dy)),
       w:mv.r.w,h:mv.r.h
     });
-    // which camera is the pointer over?
     const box=camsEl.getBoundingClientRect(), px=e.clientX-box.left, py=e.clientY-box.top;
     let hit=null;
     for(const o of camIds){
@@ -679,7 +768,9 @@ CAMERAS.forEach(([id,name])=>{
 });
 
 function loadCameras(){
-  CAMERAS.forEach(([id])=>{ camImgs[id].src=`${api()}/camera/${id}?t=${Date.now()}`; });
+  CAMERAS.forEach(([id])=>{
+    setCameraPower(id, camEnabled[id], {quiet:true});
+  });
 }
 
 function resetCams(){
@@ -689,6 +780,14 @@ function resetCams(){
   paintAll();
 }
 $("camReset").onclick=resetCams;
+$("camAllOn").onclick=()=>{
+  CAMERAS.forEach(([id])=>setCameraPower(id, true, {quiet:true}));
+  log("All cameras turned ON","good");
+};
+$("camAllOff").onclick=()=>{
+  CAMERAS.forEach(([id])=>setCameraPower(id, false, {quiet:true}));
+  log("All cameras turned OFF");
+};
 
 /* ---------------- CAMERA SECTION RESIZE ---------------- */
 const camSec=$("cameras"), gridEl=document.querySelector(".grid"), secGrip=$("secGrip"), secBadge=$("secBadge");
@@ -705,7 +804,6 @@ function applySec(){
 }
 const wideLayout=()=>window.innerWidth>1200;
 const colW=()=>(gridEl.clientWidth-GRID_GAP*11)/12;
-const spanToPx=n=>n*colW()+(n-1)*GRID_GAP;
 function secBadgeTxt(){ secBadge.textContent=`${Math.round(camSec.offsetWidth)} × ${Math.round(camSec.offsetHeight)}`; }
 
 let sr=null;
@@ -746,7 +844,6 @@ secGrip.addEventListener("keydown",e=>{
 });
 applySec();
 
-// the area is fixed; if the window changes, the tiles re-fit inside it
 new ResizeObserver(paintAll).observe(camsEl);
 paintAll();
 requestAnimationFrame(paintAll);
@@ -788,11 +885,11 @@ function render(d){
   }
   if(d.speed!==undefined){
     $("speed-value").textContent=`${d.speed} m/s`;
-    $("speed-bar").style.width=`${Math.min(Math.abs(d.speed)/5*100,100)}%`;     // scale 0-5 m/s
+    $("speed-bar").style.width=`${Math.min(Math.abs(d.speed)/5*100,100)}%`;
   }
   if(d.power!==undefined){
     $("power-value").textContent=`${d.power} W`;
-    $("power-bar").style.width=`${Math.min(d.power/100*100,100)}%`;            // scale max 100 W
+    $("power-bar").style.width=`${Math.min(d.power/100*100,100)}%`;
   }
   if(d.gps){
     set("gps-lat",num(d.gps.lat,6)); set("gps-lon",num(d.gps.lon,6));
@@ -809,7 +906,7 @@ function render(d){
     set("soil-pres",f(a.soil_pres," Pa")); set("atm-pres",f(a.atm_pres," Pa"));
   }
   if(d.object){
-    if(d.object.stamp!==objStamp){   // reload the picture only when a new one arrives
+    if(d.object.stamp!==objStamp){
       objStamp=d.object.stamp;
       $("objImg").src=`${api()}/object/image?ts=${objStamp}`;
     }
@@ -898,9 +995,7 @@ $("demoBtn").onclick=()=>{
   } else { clearInterval(demoTimer); log("Demo mode off"); connect(); }
 };
 
-/* ---------------- PAGE ROUTING ----------------
-   #/            -> main dashboard (everything, unchanged)
-   #/cameras ... -> a separate page showing only that section              */
+/* ---------------- PAGE ROUTING ---------------- */
 const PAGES=["cameras","autonomy","status","object","panorama","abex"];
 function route(){
   const key=(location.hash||"").replace(/^#\/?/,"");
@@ -914,7 +1009,7 @@ function route(){
   $("nav-"+page).classList.add("active");
   window.scrollTo(0,0);
   paintAll();
-  requestAnimationFrame(paintAll);   // re-fit camera tiles after layout changes
+  requestAnimationFrame(paintAll);
 }
 window.addEventListener("hashchange",route);
 
@@ -925,3 +1020,4 @@ loadCameras(); connect(); log("Console ready");
 </script>
 </body>
 </html>
+
